@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tra cứu vận đơn – BT Express</title>
+<meta name="description" content="Tra cứu hành trình đơn hàng nhập khẩu Trung Quốc – Việt Nam của BT Express">
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --ink: #1c1f23;
+    --muted: #6b6f76;
+    --line: #e4e0d8;
+    --brand: #c8361d;
+    --brand-ink: #ffffff;
+    --ok: #1f7a4d;
+    --warn: #a15c00;
+    --bad: #9b1c1c;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141517; --surface: #1d1f22; --ink: #eceae6; --muted: #9a9ea5;
+      --line: #2e3135; --brand: #e25a3f; --ok: #4fbf87; --warn: #e0a346; --bad: #f07272;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  header {
+    background: var(--brand); color: var(--brand-ink);
+    padding: 40px 16px 88px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .02em; }
+  .brand svg { flex: none; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.2; margin: 24px 0 8px; }
+  header p { margin: 0; opacity: .9; }
+  main { padding: 0 16px 48px; margin-top: -56px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.06);
+  }
+  form { display: flex; gap: 10px; flex-wrap: wrap; }
+  input {
+    flex: 1 1 260px; min-width: 0; font: inherit; font-size: 18px; letter-spacing: .04em;
+    padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 10px;
+    background: var(--bg); color: var(--ink); text-transform: uppercase;
+  }
+  input:focus { outline: none; border-color: var(--brand); }
+  button {
+    flex: 0 0 auto; font: inherit; font-weight: 600; padding: 14px 22px; border: 0;
+    border-radius: 10px; background: var(--brand); color: var(--brand-ink); cursor: pointer;
+  }
+  button:disabled { opacity: .6; cursor: progress; }
+  .hint { color: var(--muted); font-size: 14px; margin: 10px 2px 0; }
+  .msg { margin-top: 16px; padding: 14px 16px; border-radius: 10px; background: var(--bg); }
+  .msg.error { color: var(--bad); }
+  #result { margin-top: 20px; display: none; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .code { font-size: 22px; font-weight: 700; letter-spacing: .04em; word-break: break-all; }
+  .pill {
+    display: inline-block; padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 14px;
+    background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand);
+  }
+  .pill.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+  .pill.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 20px; margin: 18px 0 0; }
+  dt { color: var(--muted); font-size: 13px; }
+  dd { margin: 2px 0 0; font-weight: 600; }
+  .steps { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .steps li { text-align: center; font-size: 12px; color: var(--muted); position: relative; padding-top: 30px; }
+  .steps li::before {
+    content: ""; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line);
+  }
+  .steps li::after {
+    content: ""; position: absolute; top: 14px; left: calc(50% + 12px); right: calc(-50% + 12px);
+    height: 2px; background: var(--line);
+  }
+  .steps li:last-child::after { display: none; }
+  .steps li.done { color: var(--ink); }
+  .steps li.done::before { background: var(--brand); border-color: var(--brand); }
+  .steps li.done::after { background: var(--brand); }
+  .steps li.current { font-weight: 700; }
+  .steps li.current::before { box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 20%, transparent); }
+  h2 { font-size: 16px; margin: 28px 0 8px; }
+  .events { list-style: none; margin: 0; padding: 0; }
+  .events li { display: flex; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .events time { color: var(--muted); font-size: 14px; flex: 0 0 132px; font-variant-numeric: tabular-nums; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; padding: 0 16px 32px; }
+  footer a { color: inherit; }
+  @media (max-width: 560px) {
+    .steps { grid-template-columns: 1fr; gap: 0; }
+    .steps li { text-align: left; padding: 0 0 14px 30px; }
+    .steps li::before { top: 2px; left: 0; transform: none; }
+    .steps li::after { top: 22px; left: 8px; right: auto; width: 2px; height: calc(100% - 22px); }
+    .events li { flex-direction: column; gap: 2px; }
+    .events time { flex: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+      BT Express
+    </div>
+    <h1>Tra cứu vận đơn</h1>
+    <p>Theo dõi hành trình hàng nhập khẩu từ Trung Quốc về Việt Nam.</p>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="card">
+      <form id="form" autocomplete="off">
+        <label for="code" class="sr" style="position:absolute;left:-9999px">Mã vận đơn</label>
+        <input id="code" name="code" placeholder="Nhập mã vận đơn, ví dụ BTX20260001" required minlength="3" maxlength="64" autofocus>
+        <button id="submit" type="submit">Tra cứu</button>
+      </form>
+      <p class="hint">Mã vận đơn có trên phiếu gửi hàng hoặc tin nhắn xác nhận từ BT Express.</p>
+      <div id="msg" class="msg" hidden></div>
+
+      <section id="result" aria-live="polite">
+        <div class="head">
+          <div>
+            <div class="hint" style="margin:0">Mã vận đơn</div>
+            <div class="code" id="r-code"></div>
+          </div>
+          <span class="pill" id="r-status"></span>
+        </div>
+        <ol class="steps" id="r-steps"></ol>
+        <dl>
+          <div><dt>Khách hàng</dt><dd id="r-name"></dd></div>
+          <div><dt>Số điện thoại</dt><dd id="r-phone"></dd></div>
+          <div><dt>Số kiện</dt><dd id="r-packages"></dd></div>
+          <div><dt>Cân nặng</dt><dd id="r-weight"></dd></div>
+        </dl>
+        <h2>Lịch sử vận chuyển</h2>
+        <ul class="events" id="r-events"></ul>
+      </section>
+    </div>
+  </div>
+</main>
+<footer>© BT Express · <a href="/dashboard">Đăng nhập quản trị</a></footer>
+
+<script>
+(function () {
+  var STEPS = [
+    ['CREATED', 'Mới tạo'],
+    ['RECEIVED_CN', 'Nhập kho TQ'],
+    ['IN_TRANSIT', 'Đang về VN'],
+    ['ARRIVED_VN', 'Về kho VN'],
+    ['OUT_FOR_DELIVERY', 'Đang giao'],
+    ['DELIVERED', 'Đã giao']
+  ];
+  var QUERY = 'query Track($code: String!) { trackShipment(trackingCode: $code) {' +
+    ' trackingCode status statusLabel customerName customerPhone packageCount weightKg updatedAt' +
+    ' events { status statusLabel createdAt } } }';
+
+  var form = document.getElementById('form');
+  var input = document.getElementById('code');
+  var btn = document.getElementById('submit');
+  var msg = document.getElementById('msg');
+  var result = document.getElementById('result');
+
+  function $(id) { return document.getElementById(id); }
+  function showMsg(text, isError) {
+    msg.textContent = text; msg.hidden = false; msg.className = 'msg' + (isError ? ' error' : '');
+  }
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  function render(s) {
+    $('r-code').textContent = s.trackingCode;
+    var pill = $('r-status');
+    pill.textContent = s.statusLabel;
+    pill.className = 'pill' + (s.status === 'DELIVERED' ? ' ok' : s.status === 'CANCELLED' ? ' bad' : '');
+    $('r-name').textContent = s.customerName || '—';
+    $('r-phone').textContent = s.customerPhone || '—';
+    $('r-packages').textContent = s.packageCount;
+    $('r-weight').textContent = s.weightKg ? s.weightKg.toLocaleString('vi-VN') + ' kg' : '—';
+
+    var steps = $('r-steps');
+    steps.innerHTML = '';
+    var idx = STEPS.findIndex(function (x) { return x[0] === s.status; });
+    steps.style.display = s.status === 'CANCELLED' ? 'none' : '';
+    STEPS.forEach(function (step, i) {
+      var li = document.createElement('li');
+      li.textContent = step[1];
+      if (i <= idx) li.className = 'done' + (i === idx ? ' current' : '');
+      steps.appendChild(li);
+    });
+
+    var events = $('r-events');
+    events.innerHTML = '';
+    s.events.forEach(function (e) {
+      var li = document.createElement('li');
+      var t = document.createElement('time');
+      t.dateTime = e.createdAt; t.textContent = fmtDate(e.createdAt);
+      var span = document.createElement('span');
+      span.textContent = e.statusLabel;
+      li.appendChild(t); li.appendChild(span);
+      events.appendChild(li);
+    });
+    result.style.display = 'block';
+  }
+
+  function track(code) {
+    btn.disabled = true; msg.hidden = true; result.style.display = 'none';
+    fetch('/shop-api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: QUERY, variables: { code: code } })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        if (json.errors && json.errors.length) {
+          showMsg(json.errors[0].message, true);
+        } else if (!json.data || !json.data.trackShipment) {
+          showMsg('Không tìm thấy vận đơn ' + code + '. Vui lòng kiểm tra lại mã.', true);
+        } else {
+          render(json.data.trackShipment);
+        }
+      })
+      .catch(function () { showMsg('Không kết nối được máy chủ. Vui lòng thử lại.', true); })
+      .finally(function () { btn.disabled = false; });
+  }
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var code = input.value.replace(/\s+/g, '').toUpperCase();
+    if (!code) return;
+    history.replaceState(null, '', '?code=' + encodeURIComponent(code));
+    track(code);
+  });
+
+  var initial = new URLSearchParams(location.search).get('code');
+  if (initial) { input.value = initial; track(initial.replace(/\s+/g, '').toUpperCase()); }
+})();
+</script>
+</body>
+</html>

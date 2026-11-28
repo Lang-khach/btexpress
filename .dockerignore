@@ -1,0 +1,10 @@
+.env
+.env.*
+node_modules
+dist
+.git
+*.log
+vendure.sqlite*
+src/gql
+static/assets
+static/email/test-emails
